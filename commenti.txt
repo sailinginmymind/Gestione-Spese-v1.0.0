@@ -1,0 +1,6 @@
+1. Bisogna inserire la possibilità di avere un inquilino e 
+non contarlo nel conto perchè magari è nuovo
+
+2. Sistemare i PDF Export (poter decidere quale calcolo far stampare e quale no)
+
+3. 

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Casa Smart — Gestione Utenze</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-shell">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-mark">CS</div>
+                <div>
+                    <h1 class="logo-title">Casa Smart</h1>
+                    <p class="logo-sub">Gestione Trasparente delle Spese</p>
+                </div>
+            </div>
+
+            <section class="panel-section">
+                <h3 class="section-label">Nuova Spesa</h3>
+                <div class="form-stack">
+                    <div class="field-group">
+                        <label class="field-label">Utenza</label>
+                        <select id="categoria" class="field-input"></select>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Periodo di Riferimento</label>
+                        <input type="text" id="desc" class="field-input" placeholder="Es. Mar–Apr 2024">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Importo Totale (€)</label>
+                        <input type="number" id="amount" class="field-input" step="0.01" min="0.01" placeholder="0.00">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Pagato da</label>
+                        <div class="payer-grid" id="payer-group"></div>
+                    </div>
+                    <button id="addBtn" class="btn-primary">+ Registra Spesa</button>
+                </div>
+            </section>
+
+            <section class="panel-section balance-section">
+                <h3 class="section-label">Saldo Netto</h3>
+                <div id="bilancio-rapido" class="balance-list"></div>
+            </section>
+
+            <section class="panel-section manage-section">
+                <h3 class="section-label">Gestione</h3>
+                <button class="btn-secondary" onclick="openModal('inquiliniModal')">Gestisci Inquilini</button>
+                <button class="btn-secondary" onclick="openModal('categorieModal')">Gestisci Categorie</button>
+                <button class="btn-secondary" onclick="openModal('debitMatrix')">Matrice Debiti</button>
+                <hr class="divider">
+                <button class="btn-secondary btn-warn" onclick="stampaReport()">Esporta PDF</button>
+                <button class="btn-secondary btn-danger" onclick="resetTotale()">Azzera Tutto</button>
+                
+                <button onclick="caricaDatiEsempio()" 
+                        class="btn-test-utility"
+                        style="width: 100%; margin-top: 15px; padding: 8px; background: rgba(37, 99, 235, 0.05); color: #71f7b0; border: 1px dashed rgba(113, 255, 146, 0.4); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s;"
+                        onmouseover="this.style.background='rgba(37, 99, 235, 0.1)'; this.style.borderStyle='solid';"
+                        onmouseout="this.style.background='rgba(37, 99, 235, 0.05)'; this.style.borderStyle='dashed';">
+                    <span style="font-size: 14px;">🧪</span> Carica Cartuccia Test
+                </button>            
+            </section>
+        </aside>
+
+        <main class="main-area">
+            <nav class="tab-bar" id="tab-bar"></nav>
+            <div class="content-area">
+                <div class="content-header">
+                    <h2 id="tab-title"></h2>
+                    <span id="tab-count" class="count-badge"></span>
+                </div>
+
+                <div id="tabelle-scroll-area"></div>
+
+            <div id="stats-container" style="display:none;">
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Media Mensile Storica</span>
+            <h2 id="stat-media">0.00 €</h2>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Risparmio vs Mese Scorso</span>
+            <h2 id="stat-risparmio">--</h2>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        
+        <div class="chart-box">
+            <div class="chart-header">
+                <h3>Ripartizione Mese Corrente</h3>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartCategorie"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-box">
+            <div class="chart-header">
+                <h3>Andamento Spese</h3>
+                <select id="period-selector" 
+                        onchange="StatsEngine.renderTrend(document.getElementById('chartTrend').getContext('2d'))"
+                        class="stats-select">
+                    <option value="3">Ultimi 3 Mesi</option>
+                    <option value="6" selected>Ultimi 6 Mesi</option>
+                    <option value="current_year">Anno Corrente (2026)</option>                    
+                    <option value="all">Tutto il Tempo</option>
+                </select>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="chartTrend"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="inquiliniModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Gestione Inquilini</h3>
+                <button onclick="closeModal('inquiliniModal')" class="modal-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="inquilini-list" class="tag-list"></div>
+                <div class="input-row">
+                    <input type="text" id="new-inquilino" class="field-input" placeholder="Nome inquilino">
+                    <button class="btn-primary btn-sm" onclick="addInquilino()">Aggiungi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="categorieModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Gestione Categorie</h3>
+                <button onclick="closeModal('categorieModal')" class="modal-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="categorie-list" class="tag-list"></div>
+                <div class="input-row">
+                    <input type="text" id="new-cat-label" class="field-input" placeholder="Nome categoria">
+                    <input type="text" id="new-cat-icon" class="field-input" style="width:60px" placeholder="💡">
+                    <button class="btn-primary btn-sm" onclick="addCategoria()">Aggiungi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="debitMatrix">
+        <div class="modal-box modal-wide">
+            <div class="modal-header">
+                <h3>Matrice dei Debiti</h3>
+                <button onclick="closeModal('debitMatrix')" class="modal-close">✕</button>
+            </div>
+            <div class="modal-body" id="matrix-body"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="seed.js"></script>
+    <script src="script.js"></script>
+    <script src="stats.js"></script>
+</body>
+</html>
